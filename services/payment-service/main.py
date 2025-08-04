@@ -4,14 +4,21 @@ from prometheus_client import make_asgi_app, Counter, Histogram, Gauge
 import time
 from app.database import engine, Base
 from app.routers import payments
+from app.telemetry import setup_telemetry
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
 
 # Prometheus metrics
-REQUEST_COUNT = Counter('payment_requests_total', 'Total number of payment requests', ['method', 'endpoint', 'status'])
-REQUEST_DURATION = Histogram('payment_request_duration_seconds', 'Duration of payment requests')
-ACTIVE_CONNECTIONS = Gauge('payment_active_connections', 'Number of active connections')
+REQUEST_COUNT = Counter(
+    "payment_requests_total",
+    "Total number of payment requests",
+    ["method", "endpoint", "status"],
+)
+REQUEST_DURATION = Histogram(
+    "payment_request_duration_seconds", "Duration of payment requests"
+)
+ACTIVE_CONNECTIONS = Gauge("payment_active_connections", "Number of active connections")
 
 app = FastAPI(
     title="Payment Service API",
@@ -20,17 +27,9 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc",
     openapi_url="/openapi.json",
-    contact={
-        "name": "MiniShop Support",
-        "email": "support@minishop.com"
-    },
-    license_info={
-        "name": "MIT",
-        "url": "https://opensource.org/licenses/MIT"
-    },
-    servers=[
-        {"url": "http://localhost:8084", "description": "Development server"}
-    ]
+    contact={"name": "MiniShop Support", "email": "support@minishop.com"},
+    license_info={"name": "MIT", "url": "https://opensource.org/licenses/MIT"},
+    servers=[{"url": "http://localhost:8084", "description": "Development server"}],
 )
 
 app.add_middleware(
@@ -41,21 +40,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
 # Metrics middleware
 @app.middleware("http")
 async def metrics_middleware(request, call_next):
     start_time = time.time()
     response = await call_next(request)
     duration = time.time() - start_time
-    
+
     REQUEST_COUNT.labels(
-        method=request.method,
-        endpoint=request.url.path,
-        status=response.status_code
+        method=request.method, endpoint=request.url.path, status=response.status_code
     ).inc()
     REQUEST_DURATION.observe(duration)
-    
+
     return response
+
 
 app.include_router(payments.router, prefix="/api/payments", tags=["payments"])
 
@@ -63,14 +62,21 @@ app.include_router(payments.router, prefix="/api/payments", tags=["payments"])
 metrics_app = make_asgi_app()
 app.mount("/metrics", metrics_app)
 
+# Initialize OpenTelemetry
+tracer_provider = setup_telemetry(app, engine)
+
+
 @app.get("/")
 def read_root():
     return {"message": "Payment Service is running"}
+
 
 @app.get("/health")
 def health_check():
     return {"status": "healthy"}
 
+
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run(app, host="0.0.0.0", port=8084)

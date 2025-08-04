@@ -39,6 +39,7 @@ MiniShop is designed as a cloud-native, scalable e-commerce platform using micro
 | **PostgreSQL** | PostgreSQL 14 | 5432 | Primary database |
 | **Redis** | Redis 7 | 6379 | Caching & session storage |
 | **Apache Kafka** | Kafka + Zookeeper | 9092 | Event streaming |
+| **OpenTelemetry Collector** | OpenTelemetry | 4317/4318 | Telemetry collection |
 | **Prometheus** | Prometheus | 9090 | Metrics collection |
 | **Grafana** | Grafana | 3000 | Monitoring dashboards |
 | **Jaeger** | Jaeger All-in-One | 16686 | Distributed tracing |
@@ -58,6 +59,7 @@ MiniShop is designed as a cloud-native, scalable e-commerce platform using micro
 
 ### DevOps & Infrastructure
 - **Docker & Docker Compose** - Container orchestration
+- **OpenTelemetry** - Unified observability framework
 - **Prometheus** - Metrics collection
 - **Grafana** - Monitoring dashboards
 - **Jaeger** - Distributed tracing
@@ -133,6 +135,7 @@ Each service has detailed local development instructions in their respective REA
 | **Grafana** | http://localhost:3000 | admin/admin |
 | **Prometheus** | http://localhost:9090 | - |
 | **Jaeger** | http://localhost:16686 | - |
+| **OpenTelemetry Collector** | http://localhost:4318 | - |
 | **Eureka** | http://localhost:8761 | - |
 
 ## 📁 Project Structure

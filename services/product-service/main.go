@@ -10,12 +10,17 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
 
 func main() {
 	config.LoadEnv()
+
+	// Initialize OpenTelemetry
+	cleanup := config.InitTelemetry()
+	defer cleanup()
 
 	dsn := "host=" + os.Getenv("DB_HOST") +
 		" port=" + os.Getenv("DB_PORT") +
@@ -33,6 +38,9 @@ func main() {
 	db.AutoMigrate(&models.Product{})
 
 	r := gin.Default()
+	
+	// Add OpenTelemetry middleware
+	r.Use(otelgin.Middleware("product-service"))
 
 	// Routes
 	productHandler := handlers.NewProductHandler(db)

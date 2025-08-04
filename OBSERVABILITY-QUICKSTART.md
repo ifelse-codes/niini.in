@@ -17,6 +17,7 @@
 ## 📊 What's Included
 
 ### Services
+- **OpenTelemetry Collector**: Unified telemetry collection and processing
 - **Prometheus**: Metrics collection and alerting
 - **Grafana**: Visualization and dashboards
 - **Jaeger**: Distributed tracing
@@ -120,6 +121,7 @@ docker-compose ps
 | Grafana | http://localhost:3000 | Main dashboard |
 | Prometheus | http://localhost:9090 | Raw metrics |
 | Jaeger | http://localhost:16686 | Distributed tracing |
+| OpenTelemetry Collector | http://localhost:4318 | Telemetry collection |
 | Alertmanager | http://localhost:9093 | Alert management |
 | Loki | http://localhost:3100 | Log aggregation |
 
@@ -133,4 +135,4 @@ docker-compose ps
 
 ---
 
-**Need help?** Check the full documentation in `docs/observability.md` and `docs/metrics-setup.md`
+**Need help?** Check the full documentation in `docs/observability.md`, `docs/metrics-setup.md`, and `docs/opentelemetry-integration.md`

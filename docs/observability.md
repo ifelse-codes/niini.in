@@ -36,7 +36,10 @@ Proactive notifications based on SLOs and SLIs
 
 ### Distributed Tracing
 - **Jaeger**: Full distributed tracing
-- **OpenTelemetry**: Instrumentation libraries
+- **OpenTelemetry**: Unified observability framework
+- **OpenTelemetry Collector**: Telemetry collection and processing
+
+See the [OpenTelemetry Integration Guide](./opentelemetry-integration.md) for detailed implementation.
 
 ### Alerting
 - **Alertmanager**: Alert routing and notifications

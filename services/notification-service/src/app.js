@@ -1,3 +1,9 @@
+require('dotenv').config();
+
+// Initialize OpenTelemetry - must be done before importing other modules
+const { initTelemetry } = require('./telemetry');
+const sdk = initTelemetry();
+
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -5,7 +11,6 @@ const winston = require('winston');
 const swaggerJsdoc = require('swagger-jsdoc');
 const swaggerUi = require('swagger-ui-express');
 const promClient = require('prom-client');
-require('dotenv').config();
 
 const notificationRoutes = require('./routes/notifications');
 const { startConsumer } = require('./kafka/consumer');
