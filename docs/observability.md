@@ -3,9 +3,16 @@
 ## Overview
 
 This document outlines the comprehensive observability strategy for the MiniShop e-commerce platform, covering monitoring, logging, tracing, and alerting. A robust observability stack is essential for maintaining system reliability, troubleshooting issues, and understanding user behavior in a microservices architecture.
+This document outlines the comprehensive observability strategy for the MiniShop e-commerce platform, covering monitoring, logging, tracing, and alerting. A robust observability stack is essential for maintaining system reliability, troubleshooting issues, and understanding user behavior in a microservices architecture.
 
 ## 🎯 Observability Pillars
+## 🎯 Observability Pillars
 
+### 1. Metrics (The Four Golden Signals)
+- **Latency**: Time taken to serve requests
+- **Traffic**: How much demand is being placed on your system
+- **Errors**: Rate of requests that fail
+- **Saturation**: How "full" your service is
 ### 1. Metrics (The Four Golden Signals)
 - **Latency**: Time taken to serve requests
 - **Traffic**: How much demand is being placed on your system
@@ -14,13 +21,17 @@ This document outlines the comprehensive observability strategy for the MiniShop
 
 ### 2. Logging
 Structured, centralized logging with correlation IDs
+Structured, centralized logging with correlation IDs
 
 ### 3. Tracing
+End-to-end request tracking across microservices
 End-to-end request tracking across microservices
 
 ### 4. Alerting
 Proactive notifications based on SLOs and SLIs
+Proactive notifications based on SLOs and SLIs
 
+## 🛠️ Technology Stack
 ## 🛠️ Technology Stack
 
 ### Metrics Collection
@@ -28,7 +39,16 @@ Proactive notifications based on SLOs and SLIs
 - **Grafana**: Visualization and dashboards
 - **Service Exporters**: Application-specific metrics
 - **Node Exporter**: System metrics
+### Metrics Collection
+- **Prometheus**: Time-series database for metrics
+- **Grafana**: Visualization and dashboards
+- **Service Exporters**: Application-specific metrics
+- **Node Exporter**: System metrics
 
+### Logging Stack
+- **Loki**: Log aggregation system
+- **Promtail**: Log collection agent
+- **Grafana**: Log visualization
 ### Logging Stack
 - **Loki**: Log aggregation system
 - **Promtail**: Log collection agent
@@ -88,7 +108,7 @@ See the [OpenTelemetry Integration Guide](./opentelemetry-integration.md) for de
 **Key Panels**:
 - Service Health Overview (UP/DOWN status)
 - Request Rate by Service
-- Error Rate by Service  
+- Error Rate by Service
 - P95 Latency by Service
 - Resource Utilization (CPU/Memory)
 - Active Connections
@@ -102,7 +122,7 @@ up{job=~".*service"}
 sum(rate(http_requests_total[5m])) by (service)
 
 # Error Rate
-sum(rate(http_requests_total{status=~"5.."}[5m])) by (service) / 
+sum(rate(http_requests_total{status=~"5.."}[5m])) by (service) /
 sum(rate(http_requests_total[5m])) by (service)
 
 # P95 Latency
@@ -227,7 +247,11 @@ All services implement JSON structured logging:
 ```json
 {
   "timestamp": "2024-01-15T14:22:10.123Z",
+  "timestamp": "2024-01-15T14:22:10.123Z",
   "level": "INFO",
+  "service": "user-service",
+  "trace_id": "7a3f1b2c4d5e6f7a",
+  "span_id": "8b4c2d3e5f6a7b8c",
   "service": "user-service",
   "trace_id": "7a3f1b2c4d5e6f7a",
   "span_id": "8b4c2d3e5f6a7b8c",
@@ -242,9 +266,78 @@ All services implement JSON structured logging:
     "ip": "192.168.1.100",
     "user_agent": "Mozilla/5.0..."
   }
+  "request_id": "req456",
+  "message": "User login successful",
+  "method": "POST",
+  "path": "/api/users/login",
+  "status": 200,
+  "duration_ms": 45,
+  "metadata": {
+    "ip": "192.168.1.100",
+    "user_agent": "Mozilla/5.0..."
+  }
 }
 ```
 
+### Log Levels and Usage
+
+- **ERROR**: Critical failures requiring immediate attention
+- **WARN**: Potential issues or degraded performance
+- **INFO**: Normal operational events
+- **DEBUG**: Detailed troubleshooting information (development only)
+
+### Log Aggregation with Loki
+
+**Loki Configuration**:
+```yaml
+# loki-config.yml
+auth_enabled: false
+server:
+  http_listen_port: 3100
+common:
+  path_prefix: /loki
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+  replication_factor: 1
+  ring:
+    instance_addr: 127.0.0.1
+    kvstore:
+      store: inmemory
+query_range:
+  results_cache:
+    cache:
+      embedded_cache:
+        enabled: true
+        max_size_mb: 100
+```
+
+## 🔗 Distributed Tracing
+
+### Jaeger Configuration
+
+**Jaeger Setup**:
+```yaml
+# docker-compose.yml addition
+services:
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    ports:
+      - "16686:16686"
+      - "14268:14268"
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+```
+
+### Trace Context Propagation
+
+**HTTP Headers**:
+- `uber-trace-id`: Jaeger trace context
+- `x-request-id`: Request correlation ID
+- `x-user-id`: User identification
+
+### Key Spans to Instrument
 ### Log Levels and Usage
 
 - **ERROR**: Critical failures requiring immediate attention
@@ -330,11 +423,46 @@ services:
 ### Service-Level Alerts
 
 #### Critical Alerts (24/7)
+   - Request routing
+   - Authentication/authorization
+   - Rate limiting
+
+2. **Service Entry Points**
+   - HTTP handlers
+   - Message consumers
+   - Scheduled jobs
+
+3. **Database Operations**
+   - Query execution time
+   - Connection pool usage
+   - Transaction duration
+
+4. **External API Calls**
+   - Payment gateway calls
+   - Email service calls
+   - Third-party integrations
+
+## 🚨 Alerting Rules
+
+### Service-Level Alerts
+
+#### Critical Alerts (24/7)
 ```yaml
+# alert-rules.yml
 # alert-rules.yml
 groups:
 - name: minishop-critical
+- name: minishop-critical
   rules:
+  - alert: ServiceDown
+    expr: up{job=~".*service"} == 0
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Service {{ $labels.service }} is down"
+      description: "{{ $labels.service }} has been down for more than 1 minute"
+
   - alert: ServiceDown
     expr: up{job=~".*service"} == 0
     for: 1m
@@ -351,13 +479,24 @@ groups:
         /
         sum(rate(http_requests_total[5m])) by (service)
       ) > 0.05
+    expr: |
+      (
+        sum(rate(http_requests_total{status=~"5.."}[5m])) by (service)
+        /
+        sum(rate(http_requests_total[5m])) by (service)
+      ) > 0.05
     for: 5m
     labels:
       severity: critical
     annotations:
       summary: "High error rate detected"
       description: "{{ $labels.service }} has error rate above 5%"
+      description: "{{ $labels.service }} has error rate above 5%"
 
+  - alert: HighLatency
+    expr: |
+      histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (service, le)) > 1
+    for: 5m
   - alert: HighLatency
     expr: |
       histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (service, le)) > 1
@@ -367,8 +506,63 @@ groups:
     annotations:
       summary: "High latency detected"
       description: "{{ $labels.service }} 95th percentile latency is above 1 second"
+      summary: "High latency detected"
+      description: "{{ $labels.service }} 95th percentile latency is above 1 second"
 ```
 
+#### Warning Alerts (Business Hours)
+```yaml
+- name: minishop-warning
+  rules:
+  - alert: HighMemoryUsage
+    expr: process_resident_memory_bytes / 1024 / 1024 > 512
+    for: 10m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High memory usage"
+      description: "{{ $labels.service }} memory usage is above 512MB"
+
+  - alert: DatabaseConnectionsHigh
+    expr: postgresql_connections_active > 80
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High database connections"
+      description: "PostgreSQL has {{ $value }} active connections"
+```
+
+### Business-Level Alerts
+
+```yaml
+  - alert: LowOrderVolume
+    expr: sum(rate(minishop_orders_total[1h])) < 10
+    for: 30m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Low order volume"
+      description: "Order volume is below 10 orders per hour"
+
+  - alert: HighCartAbandonment
+    expr: |
+      (
+        1 - (sum(rate(minishop_orders_total[1h])) / sum(rate(minishop_cart_additions_total[1h])))
+      ) > 0.7
+    for: 1h
+    labels:
+      severity: warning
+    annotations:
+      summary: "High cart abandonment rate"
+      description: "Cart abandonment rate is above 70%"
+```
+
+## 🚀 Deployment Guide
+
+### Local Development Setup
+
+**Step 1: Start Observability Stack**
 #### Warning Alerts (Business Hours)
 ```yaml
 - name: minishop-warning
@@ -466,27 +660,27 @@ scrape_configs:
   - job_name: 'prometheus'
     static_configs:
       - targets: ['localhost:9090']
-  
+
   - job_name: 'user-service'
     static_configs:
       - targets: ['user-service:8081']
     metrics_path: '/actuator/prometheus'
-  
+
   - job_name: 'product-service'
     static_configs:
       - targets: ['product-service:8082']
     metrics_path: '/metrics'
-  
+
   - job_name: 'order-service'
     static_configs:
       - targets: ['order-service:8083']
     metrics_path: '/actuator/prometheus'
-  
+
   - job_name: 'payment-service'
     static_configs:
       - targets: ['payment-service:8084']
     metrics_path: '/metrics'
-  
+
   - job_name: 'notification-service'
     static_configs:
       - targets: ['notification-service:8085']
@@ -515,6 +709,66 @@ scrape_configs:
 
 ### Common Issues
 
+**1. Metrics Not Appearing**
+```bash
+# Check service endpoints
+curl http://localhost:8081/actuator/prometheus
+
+# Verify Prometheus targets
+http://localhost:9090/targets
+```
+
+**2. High Cardinality**
+- Limit label values
+- Use recording rules for expensive queries
+- Implement metric expiration
+
+**3. Alert Fatigue**
+- Tune alert thresholds
+- Implement alert routing
+- Use alert inhibition rules
+
+### Performance Optimization
+
+**1. Prometheus**
+- Use recording rules for complex queries
+- Implement proper retention policies
+- Configure appropriate scrape intervals
+
+**2. Grafana**
+- Use query caching
+- Optimize dashboard queries
+- Implement user-specific dashboards
+
+## 📊 SLO/SLI Examples
+
+### Service Level Objectives
+
+| Service | SLO | SLI | Target |
+|---------|-----|-----|--------|
+| User Service | 99.9% uptime | HTTP 200 responses | 99.9% |
+| Product Service | <500ms latency | P95 response time | 95% < 500ms |
+| Order Service | 99.5% success rate | Successful order creation | 99.5% |
+| Payment Service | 99.9% availability | Payment processing success | 99.9% |
+
+### Error Budgets
+- User Service: 43.2 minutes/month downtime
+- Product Service: 21.6 minutes/month >500ms latency
+- Order Service: 21.6 minutes/month failed orders
+
+## 🔄 Maintenance
+
+### Regular Tasks
+- **Daily**: Review critical alerts
+- **Weekly**: Check SLO compliance
+- **Monthly**: Update dashboards and alert rules
+- **Quarterly**: Review and update SLOs
+
+### Capacity Planning
+- Monitor resource trends
+- Plan for traffic growth
+- Update alert thresholds
+- Scale infrastructure proactively
 **1. Metrics Not Appearing**
 ```bash
 # Check service endpoints

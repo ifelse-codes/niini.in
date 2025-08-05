@@ -2,6 +2,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from prometheus_client import make_asgi_app, Counter, Histogram, Gauge
 import time
+from prometheus_client import make_asgi_app, Counter, Histogram, Gauge
+import time
 from app.database import engine, Base
 from app.routers import payments
 from app.telemetry import setup_telemetry

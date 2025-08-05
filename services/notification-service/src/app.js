@@ -45,6 +45,24 @@ const httpRequestsTotal = new promClient.Counter({
   registers: [register]
 });
 
+// Prometheus metrics setup
+const register = new promClient.Registry();
+promClient.collectDefaultMetrics({ register });
+
+const httpRequestDuration = new promClient.Histogram({
+  name: 'notification_http_request_duration_seconds',
+  help: 'Duration of HTTP requests in seconds',
+  labelNames: ['method', 'route', 'status'],
+  registers: [register]
+});
+
+const httpRequestsTotal = new promClient.Counter({
+  name: 'notification_http_requests_total',
+  help: 'Total number of HTTP requests',
+  labelNames: ['method', 'route', 'status'],
+  registers: [register]
+});
+
 const app = express();
 
 // Swagger configuration
@@ -84,15 +102,15 @@ app.use(express.json());
 // Metrics middleware
 app.use((req, res, next) => {
   const start = Date.now();
-  
+
   res.on('finish', () => {
     const duration = (Date.now() - start) / 1000;
     const route = req.route ? req.route.path : req.path;
-    
+
     httpRequestDuration.labels(req.method, route, res.statusCode).observe(duration);
     httpRequestsTotal.labels(req.method, route, res.statusCode).inc();
   });
-  
+
   next();
 });
 
@@ -126,10 +144,10 @@ const startServer = async () => {
   try {
     // Connect to database
     await connectDatabase();
-    
+
     // Start Kafka consumer
     await startConsumer();
-    
+
     // Start HTTP server
     app.listen(PORT, () => {
       logger.info(`Notification service running on port ${PORT}`);
