@@ -51,7 +51,6 @@ func main() {
 	r.DELETE("/api/products/:id", productHandler.DeleteProduct)
 	r.GET("/api/products/search", productHandler.SearchProducts)
 	r.GET("/metrics", gin.WrapH(promhttp.Handler()))
-	r.GET("/metrics", gin.WrapH(promhttp.Handler()))
 
 	port := os.Getenv("PORT")
 	if port == "" {
